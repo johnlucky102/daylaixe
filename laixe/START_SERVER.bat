@@ -24,11 +24,20 @@ if not exist "node_modules" (
 
 if not exist "tools" mkdir "tools"
 if not exist "tools\cloudflared.exe" (
-  echo [ERROR] tools\cloudflared.exe not found.
-  echo Download cloudflared-windows-amd64.exe from:
-  echo https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe
-  echo Then save it as tools\cloudflared.exe and run this file again.
-  exit /b 1
+  echo Downloading cloudflared.exe on first run...
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; New-Item -ItemType Directory -Force -Path 'tools' | Out-Null; Invoke-WebRequest -Uri 'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe' -OutFile 'tools\cloudflared.exe' -UseBasicParsing"
+  if errorlevel 1 (
+    echo [ERROR] Could not download cloudflared.exe.
+    echo Check your internet connection and run this file again.
+    exit /b 1
+  )
+  tools\cloudflared.exe --version >nul 2>&1
+  if errorlevel 1 (
+    del "tools\cloudflared.exe" >nul 2>&1
+    echo [ERROR] Downloaded file is not a valid cloudflared binary.
+    exit /b 1
+  )
+  echo cloudflared.exe downloaded successfully.
 )
 
 echo Starting local server and Cloudflare quick tunnel...
