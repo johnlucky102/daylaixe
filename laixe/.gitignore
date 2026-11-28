@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Local server / tunnel runtime files
+tools/cloudflared.exe
+TUNNEL_URL.txt
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
