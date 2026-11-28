@@ -1,0 +1,37 @@
+Đây là hướng thực tế, vì giáo viên dạy lái ở Việt Nam thường vẫn ghi lịch và học phí bằng sổ tay hoặc nhóm Zalo. Một app đơn giản, dùng được trên điện thoại ngay trên xe tập lái là đủ giá trị.
+
+## Ứng dụng: "Sổ tay giáo viên dạy lái"
+
+**Nên làm bản web chạy trên điện thoại (PWA)**, không cần đưa lên App Store. Giáo viên mở link là dùng, có thể "thêm vào màn hình chính" như app thật.
+
+**Tính năng bản đầu (MVP), chỉ cần 5 thứ:**
+1. **Danh sách học viên:** tên, số điện thoại, hạng bằng (B1, B2, C...), ngày bắt đầu, ghi chú.
+2. **Lịch dạy:** xếp buổi học theo ngày/giờ, xem lịch hôm nay, tránh trùng giờ.
+3. **Nhật ký buổi học:** sau mỗi buổi ghi số km, số giờ, lỗi thường gặp (hay chết máy, vào cua sai, lùi chuồng...), đánh giá 1 đến 5 sao.
+4. **Học phí và công nợ:** học viên đã đóng bao nhiêu, còn thiếu bao nhiêu, ngày hẹn đóng.
+5. **Nhắn nhắc lịch:** nút bấm mở sẵn Zalo hoặc SMS với nội dung "Mai 7h có buổi tập ở..." (dùng link `zalo.me/số` hoặc `sms:`, không cần API phức tạp).
+
+**Tính năng thêm sau, khi có người dùng:** bài kiểm tra lý thuyết 600 câu, thống kê tiến độ từng học viên, xuất báo cáo PDF cho trung tâm, học viên tự xem lịch của mình.
+
+## Cách làm nhanh nhất với Cline
+
+Bản đầu lưu dữ liệu ngay trong trình duyệt (localStorage), không cần server, nên chạy được trong vài giờ. Khi có người dùng thật mới chuyển sang Supabase (miễn phí).
+
+Dán prompt này vào Cline (chế độ Plan trước):
+
+> Tạo ứng dụng web tiếng Việt cho giáo viên dạy lái xe, dùng Vite + React + Tailwind, ưu tiên giao diện điện thoại, chữ to, nút bấm lớn. Lưu dữ liệu bằng localStorage. Có 4 màn hình: (1) Học viên: thêm/sửa/xóa, gồm tên, SĐT, hạng bằng, ngày bắt đầu, ghi chú; (2) Lịch dạy: thêm buổi học theo ngày giờ cho từng học viên, trang chủ hiển thị lịch hôm nay; (3) Nhật ký buổi học: số km, số giờ, danh sách lỗi chọn nhanh, đánh giá sao; (4) Học phí: tổng phí, đã đóng, còn nợ, lịch sử đóng tiền. Mỗi học viên có nút "Nhắn Zalo" mở link zalo.me với nội dung nhắc lịch soạn sẵn. Thêm cấu hình PWA để cài lên màn hình điện thoại.
+
+Sau khi chạy được, làm từng bước: "thêm xuất Excel", "thêm tìm kiếm học viên", "thêm thống kê tháng này".
+
+## Kiếm tiền từ app này
+
+- **Bán cho giáo viên hoặc trung tâm nhỏ:** khoảng 100 đến 300 nghìn/tháng mỗi người, hoặc bán một lần kèm cài đặt.
+- **Bán theo trung tâm:** một trung tâm có nhiều giáo viên, bạn làm thêm bản quản lý chung, giá cao hơn.
+- Cách tiếp cận dễ nhất: mang điện thoại cho một giáo viên dùng thử miễn phí 2 tuần, lấy góp ý, rồi nhờ họ giới thiệu cho đồng nghiệp. Ở Đà Nẵng có nhiều trung tâm đào tạo lái xe, bạn có thể bắt đầu từ vài nơi gần bạn.
+
+## Lưu ý
+
+- Hỏi một giáo viên thật xem họ đang ghi gì, đau đầu nhất ở đâu (thường là công nợ học phí và xếp lịch), rồi làm tính năng đó thật tốt trước. Đừng làm hết 5 tính năng cho đẹp mà không ai cần.
+- Dữ liệu học viên có số điện thoại, nếu bán thật nên có chính sách bảo mật đơn giản và cho phép xuất/xóa dữ liệu.
+
+Bạn có phải là giáo viên dạy lái, hay có người quen làm nghề này không? Nếu có, mình sẽ chỉnh lại danh sách tính năng sát với cách họ làm việc thực tế (ví dụ dạy sa hình, đường trường hay cabin).

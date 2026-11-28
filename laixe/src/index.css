@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #1e3a8a;
+  --color-primary-light: #3b82f6;
+  --color-danger: #dc2626;
+  --color-success: #16a34a;
+  --color-warning: #f59e0b;
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+  }
+  body {
+    @apply bg-gray-50 text-gray-900 min-h-screen;
+    font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  }
+  #root {
+    @apply min-h-screen;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-primary text-white px-4 py-3 rounded-lg font-medium text-base min-h-[48px] touch-manipulation;
+  }
+  .btn-secondary {
+    @apply bg-gray-200 text-gray-900 px-4 py-3 rounded-lg font-medium text-base min-h-[48px] touch-manipulation;
+  }
+  .btn-danger {
+    @apply bg-danger text-white px-4 py-3 rounded-lg font-medium text-base min-h-[48px] touch-manipulation;
+  }
+  .card {
+    @apply bg-white rounded-xl shadow-sm border border-gray-200 p-4;
+  }
+  .input-field {
+    @apply w-full px-4 py-3 border border-gray-300 rounded-lg text-base min-h-[48px] focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
+  }
+  .label {
+    @apply block text-sm font-medium text-gray-700 mb-1;
+  }
+  .error-text {
+    @apply text-sm text-danger mt-1;
+  }
+}
+
+@layer utilities {
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
