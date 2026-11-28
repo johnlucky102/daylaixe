@@ -5,6 +5,10 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Cho phép mở dev server qua link tunnel tạm (chỉ ảnh hưởng môi trường dev)
+  server: {
+    allowedHosts: ['.trycloudflare.com'],
+  },
   plugins: [
     react(),
     tailwindcss(),

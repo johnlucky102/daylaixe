@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useData } from '../store/DataContext.jsx'
+import { useData } from '../store/useData.js'
 import { LESSON_TYPES } from '../lib/constants.js'
-import { formatDateVN, formatWeekdayVN, minutesToTime, timeToMinutes } from '../lib/date.js'
+import { formatDateVN, formatWeekdayVN } from '../lib/date.js'
 import StarRating from '../components/StarRating.jsx'
 import Field from '../components/Field.jsx'
 
@@ -100,6 +100,9 @@ export default function LessonLog() {
               <button type="button" onClick={() => setKm(Number(km) + 5)} className="btn-secondary px-3">+5</button>
               <button type="button" onClick={() => setKm(Number(km) + 10)} className="btn-secondary px-3">+10</button>
             </div>
+            {Number(km) === 0 && (lesson?.type === 'sahinh' || lesson?.type === 'duongtruong') && (
+              <p className="text-xs text-warning mt-1">Km đang bằng 0. Nếu đã chạy xe, hãy cập nhật để tiến độ đúng.</p>
+            )}
           </div>
 
           {/* Thời gian thực tế */}

@@ -1,12 +1,14 @@
-import { useState, useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useData } from '../store/DataContext.jsx'
-import { todayStr, addDays, formatDateVN, formatWeekdayVN, timeToMinutes, minutesToTime } from '../lib/date.js'
-import { LESSON_TYPES, STATUS_COLORS } from '../lib/constants.js'
+import { useData } from '../store/useData.js'
+import { todayStr, addDays, formatDateVN, formatWeekdayVN } from '../lib/date.js'
 import EmptyState from '../components/EmptyState.jsx'
+import LessonCard from '../components/LessonCard.jsx'
+import AutoScheduleModal from '../components/AutoScheduleModal.jsx'
 
 export default function Schedule() {
-  const { lessons, students, getStudent } = useData()
+  const { lessons, getStudent } = useData()
+  const [autoOpen, setAutoOpen] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   // Ngày đang xem: lấy từ ?date= hoặc mặc định hôm nay
   const selectedDate = searchParams.get('date') || todayStr()
@@ -99,43 +101,25 @@ export default function Schedule() {
         </div>
       )}
 
-      <Link
-        to={`/lessons/new?date=${selectedDate}`}
-        className="fixed bottom-20 right-4 z-40 w-14 h-14 bg-primary text-white rounded-full shadow-lg flex items-center justify-center text-3xl font-light active:scale-95 transition-transform"
-        aria-label="Thêm buổi học"
-      >
-        +
-      </Link>
-    </div>
-  )
-}
+      <div className="fixed bottom-20 right-4 z-40 flex flex-col items-end gap-2">
+        <button
+          type="button"
+          onClick={() => setAutoOpen(true)}
+          className="px-3 py-2 bg-white text-primary border border-primary rounded-full shadow-lg text-xs font-medium active:scale-95 transition-transform"
+          aria-label="Tạo lịch tự động"
+        >
+          Tự động
+        </button>
+        <Link
+          to={`/lessons/new?date=${selectedDate}`}
+          className="w-14 h-14 bg-primary text-white rounded-full shadow-lg flex items-center justify-center text-3xl font-light active:scale-95 transition-transform"
+          aria-label="Thêm buổi học"
+        >
+          +
+        </Link>
+      </div>
 
-// Thẻ buổi học
-function LessonCard({ lesson, student }) {
-  const start = timeToMinutes(lesson.startTime)
-  const end = start + lesson.durationMin
-  const endTime = minutesToTime(end)
-  const type = LESSON_TYPES.find(t => t.id === lesson.type)
-  const statusInfo = { planned: 'Chưa học', done: 'Đã học', cancelled: 'Hủy', noshow: 'Vắng' }
-  return (
-    <div className="card p-3">
-      <div className="flex items-start gap-3">
-        <div className="flex-shrink-0 w-16">
-          <p className="font-bold text-gray-900">{lesson.startTime}</p>
-          <p className="text-xs text-gray-400">{endTime}</p>
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="font-medium text-gray-900 truncate">{student?.fullName || 'Học viên'}</p>
-          <p className="text-sm text-gray-500 truncate">{type?.label} • {lesson.location || '—'}</p>
-        </div>
-        <span className={`px-2 py-1 text-xs rounded-full flex-shrink-0 ${STATUS_COLORS[lesson.status]}`}>
-          {statusInfo[lesson.status]}
-        </span>
-      </div>
-      <div className="flex gap-2 mt-2">
-        <Link to={`/lessons/${lesson.id}/log`} className="btn-primary flex-1 text-sm py-2">Ghi nhật ký</Link>
-        <Link to={`/lessons/${lesson.id}/edit`} className="btn-secondary px-3 py-2 text-sm">Sửa</Link>
-      </div>
+      <AutoScheduleModal isOpen={autoOpen} onClose={() => setAutoOpen(false)} />
     </div>
   )
 }

@@ -1,17 +1,20 @@
 import { useState, useMemo } from 'react'
-import { useData } from '../store/DataContext.jsx'
-import { todayStr } from '../lib/date.js'
+import { useData } from '../store/useData.js'
+import { formatDateVN } from '../lib/date.js'
 import { formatVND } from '../lib/money.js'
+import { buildDebtReminder } from '../lib/reminder.js'
 import EmptyState from '../components/EmptyState.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import PaymentForm from '../components/PaymentForm.jsx'
+import ReminderModal from '../components/ReminderModal.jsx'
 
 export default function Payments() {
-  const { students, payments, debt, totalPaid, deletePayment } = useData()
+  const { students, payments, settings, debt, totalPaid, deletePayment } = useData()
   const [tab, setTab] = useState('debt') // 'debt' | 'history'
   const [payOpen, setPayOpen] = useState(false)
   const [payStudentId, setPayStudentId] = useState(null)
   const [confirmDelete, setConfirmDelete] = useState(null)
+  const [remindStudent, setRemindStudent] = useState(null)
 
   // Tổng còn nợ (chỉ học viên đang học, debt > 0)
   const totalDebt = useMemo(() => {
@@ -25,7 +28,7 @@ export default function Payments() {
     const now = new Date()
     const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
     return payments
-      .filter(p => p.date.startsWith(ym))
+      .filter(p => typeof p.date === 'string' && p.date.startsWith(ym))
       .reduce((sum, p) => sum + Number(p.amount || 0), 0)
   }, [payments])
 
@@ -38,9 +41,12 @@ export default function Payments() {
       .sort((a, b) => b.d - a.d)
   }, [students, debt, totalPaid])
 
-  // Lịch sử thu: mới nhất trước
+  // Lịch sử thu: mới nhất trước (cùng ngày thì khoản thêm sau đứng trước)
   const history = useMemo(() => {
-    return [...payments].sort((a, b) => b.date.localeCompare(a.date))
+    return payments
+      .map((p, index) => ({ p, index }))
+      .sort((a, b) => (b.p.date || '').localeCompare(a.p.date || '') || b.index - a.index)
+      .map(item => item.p)
   }, [payments])
 
   function openPay(studentId = null) {
@@ -96,7 +102,7 @@ export default function Payments() {
                 </div>
                 <div className="flex gap-2">
                   <button onClick={() => openPay(s.id)} className="btn-primary flex-1 text-sm py-2">Thu tiền</button>
-                  <button className="btn-secondary px-3 py-2 text-sm" disabled>Nhắc nợ</button>
+                  <button onClick={() => setRemindStudent(s)} className="btn-secondary px-3 py-2 text-sm">Nhắc nợ</button>
                 </div>
               </div>
             ))}
@@ -117,7 +123,7 @@ export default function Payments() {
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-gray-900 truncate">{student?.fullName || '—'}</p>
                     <p className="text-xs text-gray-500">
-                      {p.date} • {p.method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'}{p.note ? ` • ${p.note}` : ''}
+                      {formatDateVN(p.date)} • {p.method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'}{p.note ? ` • ${p.note}` : ''}
                     </p>
                   </div>
                   <span className="text-success font-medium flex-shrink-0">{formatVND(p.amount)}</span>
@@ -129,8 +135,26 @@ export default function Payments() {
         )
       )}
 
-      {/* Form thu tiền */}
-      <PaymentForm open={payOpen} onClose={() => setPayOpen(false)} studentId={payStudentId} />
+      {/* Form thu tiền - key đổi mỗi lần mở để form luôn sạch khi đổi học viên */}
+      <PaymentForm
+        key={`${payStudentId || 'new'}-${payOpen}`}
+        open={payOpen}
+        onClose={() => setPayOpen(false)}
+        studentId={payStudentId}
+      />
+
+      {/* Nhắc nợ */}
+      {remindStudent && (
+        <ReminderModal
+          key={`debt-${remindStudent.id}-${!!remindStudent}`}
+          open={!!remindStudent}
+          onClose={() => setRemindStudent(null)}
+          phone={remindStudent.phone}
+          studentName={remindStudent.fullName}
+          initialMessage={buildDebtReminder(remindStudent, debt(remindStudent.id), settings)}
+          title="Nhắc nợ"
+        />
+      )}
 
       {/* Xác nhận xóa */}
       <ConfirmDialog

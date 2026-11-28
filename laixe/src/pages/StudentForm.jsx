@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useData } from '../store/DataContext.jsx'
-import { LICENSE_CLASSES, STUDENT_STATUS } from '../lib/constants.js'
+import { useData } from '../store/useData.js'
+import { COURSE_TYPES, STUDENT_STATUS } from '../lib/constants.js'
 import { todayStr } from '../lib/date.js'
 import { formatVND, parseMoney } from '../lib/money.js'
 import Field from '../components/Field.jsx'
@@ -16,8 +16,9 @@ export default function StudentForm() {
   const [form, setForm] = useState(() => existing || {
     fullName: '',
     phone: '',
-    licenseClass: 'B2',
+    courseType: 'B_MT',
     startDate: todayStr(),
+    courseStartDate: todayStr(),
     totalFee: 0,
     status: 'active',
     note: '',
@@ -56,6 +57,7 @@ export default function StudentForm() {
       phone: form.phone.replace(/\D/g, ''),
       totalFee: typeof form.totalFee === 'number' ? form.totalFee : parseMoney(form.totalFee),
     }
+    if (!data.courseStartDate) data.courseStartDate = data.startDate || todayStr()
     if (isEdit) updateStudent(id, data)
     else addStudent(data)
     navigate(-1)
@@ -74,11 +76,13 @@ export default function StudentForm() {
       <Field label="Số điện thoại" required type="tel" value={form.phone} onChange={v => setField('phone', v)} error={errors.phone} placeholder="0901234567" />
       {phoneWarn && <p className="text-sm text-warning -mt-2">{phoneWarn}</p>}
 
-      <Field label="Hạng bằng" value={form.licenseClass} onChange={v => setField('licenseClass', v)}>
-        {LICENSE_CLASSES.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
+      <Field label="Khóa học" value={form.courseType} onChange={v => setField('courseType', v)}>
+        {COURSE_TYPES.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
       </Field>
 
       <Field label="Ngày bắt đầu" type="date" value={form.startDate} onChange={v => setField('startDate', v)} />
+
+      <Field label="Ngày bắt đầu khóa" type="date" value={form.courseStartDate} onChange={v => setField('courseStartDate', v)} />
 
       <div>
         <label className="label">Tổng học phí</label>

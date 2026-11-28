@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom'
-import { useData } from '../store/DataContext.jsx'
+import { useData } from '../store/useData.js'
 import { LESSON_TYPES } from '../lib/constants.js'
-import { todayStr, addDays } from '../lib/date.js'
+import { todayStr, addDays, formatDateVN } from '../lib/date.js'
 import { removeAccents } from '../lib/text.js'
+import { checkRoadWarnings } from '../lib/lessonRules.js'
+import { courseDeadline } from '../lib/courseProgress.js'
 import Field from '../components/Field.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
@@ -14,11 +16,10 @@ export default function LessonForm() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { settings, students, lessons, addLesson, updateLesson, deleteLesson, findConflict } = useData()
+  const { settings, students, lessons, addLesson, updateLesson, deleteLesson, checkLessonSlot } = useData()
   const isEdit = !!id
   const existing = isEdit ? lessons.find(l => l.id === id) : null
 
-  // Học viên đang học, sắp xếp theo tên
   const activeStudents = students
     .filter(s => s.status === 'active')
     .sort((a, b) => removeAccents(a.fullName).localeCompare(removeAccents(b.fullName)))
@@ -39,10 +40,40 @@ export default function LessonForm() {
   const setField = (key, val) => {
     setForm(f => ({ ...f, [key]: val }))
     if (errors[key]) setErrors(e => ({ ...e, [key]: '' }))
+  }
 
-  // Kiểm tra trùng giờ (real-time)
-  const conflict = findConflict(form.date, form.startTime, Number(form.durationMin), isEdit ? id : null)
-  const conflictStudent = conflict ? students.find(s => s.id === conflict.studentId) : null
+  const selectedStudent = students.find(s => s.id === form.studentId) || null
+  const candidate = {
+    date: form.date,
+    startTime: form.startTime,
+    durationMin: Number(form.durationMin),
+    studentId: form.studentId,
+    courseType: selectedStudent?.courseType || 'OTHER',
+    location: form.location || '',
+    type: form.type,
+  }
+  const slotCheck = form.studentId
+    ? checkLessonSlot(candidate, isEdit ? id : null)
+    : { conflict: null, group: null, reason: null, warning: null, needsConfirm: false }
+  const hardConflict = slotCheck.reason === 'same-student' || slotCheck.reason === 'overlap'
+    ? slotCheck.conflict : null
+  const conflictStudent = hardConflict ? students.find(s => s.id === hardConflict.studentId) : null
+
+  const roadWarnings = form.type === 'duongtruong'
+    ? checkRoadWarnings({
+        lessons,
+        studentId: form.studentId,
+        date: form.date,
+        startTime: form.startTime,
+        durationMin: Number(form.durationMin),
+        excludeLessonId: isEdit ? id : null,
+      })
+    : []
+
+  const deadline = selectedStudent
+    ? courseDeadline(selectedStudent.courseStartDate, selectedStudent.courseType)
+    : null
+  const overdue = !!deadline && !!form.date && form.date > deadline
 
   function validate() {
     const e = {}
@@ -57,8 +88,10 @@ export default function LessonForm() {
     ev.preventDefault()
     if (!validate()) return
 
-    // Nếu trùng giờ, cần xác nhận thêm
-    if (conflict && !window.confirm(`Trùng với buổi của ${conflictStudent?.fullName} lúc ${conflict.startTime}. Vẫn lưu?`)) {
+    if (hardConflict && !window.confirm(`Trùng với buổi của ${conflictStudent?.fullName} lúc ${hardConflict.startTime}. Vẫn lưu?`)) {
+      return
+    }
+    if (slotCheck.needsConfirm && !window.confirm(slotCheck.warning)) {
       return
     }
 
@@ -70,24 +103,18 @@ export default function LessonForm() {
       return
     }
 
-    // Thêm buổi chính
     addLesson(data)
 
-    // Tính năng lặp lại: tạo N buổi tiếp theo, mỗi buổi cách 7 ngày
+    // Lặp lại hàng tuần (dùng cùng bộ kiểm tra slot)
     if (repeat > 0) {
       let skipped = 0
       for (let i = 1; i <= repeat; i++) {
         const nextDate = addDays(form.date, i * 7)
-        const c = findConflict(nextDate, form.startTime, Number(form.durationMin), null)
-        if (c) {
-          skipped++
-        } else {
-          addLesson({ ...data, date: nextDate })
-        }
+        const check = checkLessonSlot({ ...candidate, date: nextDate }, null)
+        if (check.conflict || check.needsConfirm) skipped++
+        else addLesson({ ...data, date: nextDate })
       }
-      if (skipped > 0) {
-        alert(`Đã bỏ qua ${skipped} buổi trùng giờ khi lặp lại.`)
-      }
+      if (skipped > 0) alert(`Đã bỏ qua ${skipped} buổi trùng giờ khi lặp lại.`)
     }
     navigate('/schedule')
   }
@@ -102,6 +129,24 @@ export default function LessonForm() {
   function handleDelete() {
     deleteLesson(id)
     navigate('/schedule')
+  }
+
+  if (students.length === 0) {
+    return (
+      <div className="py-4">
+        <EmptyState
+          icon="👥"
+          title="Chưa có học viên nào"
+          description="Cần thêm học viên trước khi xếp lịch."
+          action={<Link to="/students/new" className="btn-primary">+ Thêm học viên</Link>}
+        />
+      </div>
+    )
+  }
+
+  if (isEdit && !existing) {
+    return <div className="py-8 text-center text-gray-500">Không tìm thấy buổi học.</div>
+  }
 
   return (
     <form onSubmit={handleSubmit} className="py-4 space-y-4">
@@ -113,10 +158,8 @@ export default function LessonForm() {
       </Field>
 
       <Field label="Ngày" required type="date" value={form.date} onChange={v => setField('date', v)} error={errors.date} />
-
       <Field label="Giờ bắt đầu" required type="time" value={form.startTime} onChange={v => setField('startTime', v)} error={errors.startTime} />
 
-      {/* Thời lượng + chip chọn nhanh */}
       <div>
         <label className="label">Thời lượng (phút)</label>
         <input
@@ -145,29 +188,39 @@ export default function LessonForm() {
       </Field>
 
       <Field label="Địa điểm" value={form.location} onChange={v => setField('location', v)} placeholder="Sân tập..." />
-
       <Field label="Ghi chú" type="textarea" value={form.note} onChange={v => setField('note', v)} />
 
-      {/* Cảnh báo trùng giờ */}
-      {conflict && (
-        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
-          ⚠️ Trùng với buổi của <strong>{conflictStudent?.fullName}</strong> lúc <strong>{conflict.startTime}</strong>
+      {overdue && (
+        <div className="p-3 rounded-lg bg-yellow-50 border border-yellow-200 text-sm text-yellow-800">
+          Buổi này nằm ngoài hạn khóa ({formatDateVN(deadline)}). Vẫn có thể lưu.
         </div>
       )}
 
-      {/* Tính năng lặp lại - chỉ khi thêm mới */}
+      {slotCheck.group && (
+        <div className={`p-3 rounded-lg border text-sm ${slotCheck.group.full ? 'bg-yellow-50 border-yellow-200 text-yellow-800' : 'bg-blue-50 border-blue-200 text-blue-800'}`}>
+          {slotCheck.group.full
+            ? `⚠️ ${slotCheck.warning}`
+            : `Sa hình nhóm: ${slotCheck.group.count}/${slotCheck.group.max} học viên`}
+        </div>
+      )}
+
+      {hardConflict && (
+        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
+          ⚠️ Trùng với buổi của <strong>{conflictStudent?.fullName}</strong> lúc <strong>{hardConflict.startTime}</strong>
+        </div>
+      )}
+
+      {roadWarnings.length > 0 && (
+        <div className="p-3 rounded-lg bg-yellow-50 border border-yellow-200 text-sm text-yellow-800 space-y-1">
+          {roadWarnings.map((w, i) => <p key={i}>⚠️ {w}</p>)}
+        </div>
+      )}
+
       {!isEdit && (
         <div className="card">
           <label className="label">Tạo thêm N buổi mỗi tuần vào cùng giờ</label>
           <div className="flex items-center gap-3">
-            <input
-              type="range"
-              min="0"
-              max="12"
-              value={repeat}
-              onChange={e => setRepeat(Number(e.target.value))}
-              className="flex-1"
-            />
+            <input type="range" min="0" max="12" value={repeat} onChange={e => setRepeat(Number(e.target.value))} className="flex-1" />
             <span className="w-12 text-center font-medium">{repeat} buổi</span>
           </div>
           {repeat > 0 && (
@@ -176,7 +229,6 @@ export default function LessonForm() {
         </div>
       )}
 
-      {/* Khi sửa: nút Hủy buổi + Xóa */}
       {isEdit && (
         <div className="flex gap-3">
           {existing?.status !== 'cancelled' && (
@@ -186,7 +238,6 @@ export default function LessonForm() {
         </div>
       )}
 
-      {/* Nút cố định dưới */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-3 safe-bottom z-40">
         <div className="max-w-[600px] mx-auto flex gap-3">
           <button type="button" onClick={() => navigate(-1)} className="btn-secondary flex-1">Hủy</button>
@@ -204,24 +255,3 @@ export default function LessonForm() {
     </form>
   )
 }
-  }
-
-  // Nếu chưa có học viên nào → hướng dẫn
-  if (students.length === 0) {
-    return (
-      <div className="py-4">
-        <EmptyState
-          icon="👥"
-          title="Chưa có học viên nào"
-          description="Cần thêm học viên trước khi xếp lịch."
-          action={<Link to="/students/new" className="btn-primary">+ Thêm học viên</Link>}
-        />
-      </div>
-    )
-  }
-
-  if (isEdit && !existing) {
-    return <div className="py-8 text-center text-gray-500">Không tìm thấy buổi học.</div>
-  }
-
-  }

@@ -8,6 +8,7 @@ import Schedule from './pages/Schedule.jsx'
 import LessonForm from './pages/LessonForm.jsx'
 import LessonLog from './pages/LessonLog.jsx'
 import Payments from './pages/Payments.jsx'
+import RemindTomorrow from './pages/RemindTomorrow.jsx'
 import Settings from './pages/Settings.jsx'
 
 export default function App() {
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="lessons/:id/edit" element={<LessonForm />} />
         <Route path="lessons/:id/log" element={<LessonLog />} />
         <Route path="payments" element={<Payments />} />
+        <Route path="remind-tomorrow" element={<RemindTomorrow />} />
         <Route path="settings" element={<Settings />} />
       </Route>
     </Routes>

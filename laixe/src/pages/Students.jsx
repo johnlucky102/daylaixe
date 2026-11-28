@@ -1,9 +1,9 @@
 import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { useData } from '../store/DataContext.jsx'
+import { useData } from '../store/useData.js'
 import { removeAccents } from '../lib/text.js'
 import { formatVND } from '../lib/money.js'
-import { LICENSE_CLASSES } from '../lib/constants.js'
+import { COURSE_TYPES } from '../lib/constants.js'
 import EmptyState from '../components/EmptyState.jsx'
 
 // Bộ lọc nhanh dạng chip
@@ -88,13 +88,13 @@ export default function Students() {
 }
 
 function StudentCard({ student, debt, doneCount }) {
-  const license = LICENSE_CLASSES.find(l => l.id === student.licenseClass)
+  const license = COURSE_TYPES.find(l => l.id === student.courseType)
   return (
     <Link to={`/students/${student.id}`} className="card flex items-center gap-3 p-3 active:scale-[0.99] transition-transform">
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
           <p className="font-medium text-gray-900 truncate">{student.fullName}</p>
-          <span className="text-xs text-gray-500 flex-shrink-0">{license?.label || student.licenseClass}</span>
+          <span className="text-xs text-gray-500 flex-shrink-0">{license?.label || student.courseType}</span>
         </div>
         <p className="text-sm text-gray-500 truncate">{student.phone}</p>
         <p className="text-xs text-gray-400 mt-0.5">{doneCount} buổi đã học</p>

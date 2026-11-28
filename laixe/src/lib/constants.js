@@ -1,15 +1,26 @@
 // Hằng số dùng chung trong ứng dụng
 
-export const LICENSE_CLASSES = [
-  { id: 'B1_AT', label: 'B1 số tự động' },
-  { id: 'B1', label: 'B1 số sàn' },
-  { id: 'B2', label: 'B2' },
-  { id: 'C', label: 'C' },
-  { id: 'D', label: 'D' },
-  { id: 'E', label: 'E' },
+// Khóa học theo TT 14/2025/TT-BXD (sửa bởi TT 17/2026/TT-BXD)
+export const COURSE_TYPES = [
+  { id: 'B_AT', label: 'B số tự động' },
+  { id: 'B_MT', label: 'B số sàn' },
+  { id: 'C1', label: 'C1' },
   { id: 'A1', label: 'A1' },
-  { id: 'A2', label: 'A2' },
+  { id: 'A', label: 'A' },
+  { id: 'B1', label: 'B1 (mô tô ba bánh)' },
+  { id: 'OTHER', label: 'Khác / nâng hạng' },
 ]
+
+// Quy định tối thiểu. minMin = số phút tối thiểu (so sánh bằng phút nguyên).
+export const COURSE_RULES = {
+  B_AT:  { maxDays: 90, groupMax: 5, minMin: { san: 2040, duong: 1440, cabin: 120 }, minKm: { san: 240, duong: 710 } },
+  B_MT:  { maxDays: 90, groupMax: 5, minMin: { san: 2040, duong: 2400, cabin: 120 }, minKm: { san: 240, duong: 810 } },
+  C1:    { maxDays: 90, groupMax: 8, minMin: { san: 2100, duong: 2880, cabin: 120 }, minKm: { san: 225, duong: 825 } },
+  A1:    { maxDays: 10, groupMax: 1, minMin: null, minKm: null },
+  A:     { maxDays: 10, groupMax: 1, minMin: null, minKm: null },
+  B1:    { maxDays: 10, groupMax: 1, minMin: null, minKm: null },
+  OTHER: { maxDays: 60, groupMax: 1, minMin: null, minKm: null },
+}
 
 export const LESSON_TYPES = [
   { id: 'sahinh', label: 'Sa hình' },

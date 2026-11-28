@@ -1,39 +1,31 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { loadData, saveData } from '../lib/storage.js'
 import { newId } from '../lib/id.js'
-import { timeToMinutes } from '../lib/date.js'
-
-const DataContext = createContext(null)
-
-// Helper: tìm lesson trùng giờ
-function findConflict(lessons, date, startTime, durationMin, excludeLessonId = null) {
-  const newStart = timeToMinutes(startTime)
-  const newEnd = newStart + durationMin
-  return lessons.find(l => {
-    if (excludeLessonId && l.id === excludeLessonId) return false
-    if (l.status === 'cancelled') return false
-    if (l.date !== date) return false
-    const lStart = timeToMinutes(l.startTime)
-    const lEnd = lStart + l.durationMin
-    return newStart < lEnd && lStart < newEnd
-  }) || null
-}
+import { findConflict, checkLessonSlot } from '../lib/schedule.js'
+import { DataContext } from './context.js'
 
 export function DataProvider({ children }) {
   const [data, setData] = useState(() => loadData())
-  const [ready, setReady] = useState(false)
-
-  // Khởi tạo xong thì set ready
-  useEffect(() => {
-    setReady(true)
-  }, [])
-
-  // Tự động lưu khi data thay đổi
-  useEffect(() => {
-    if (ready) {
-      saveData(data)
+  const [recentBatches, setRecentBatches] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem('laixe_recent_batches') || '[]')
+    } catch {
+      return []
     }
-  }, [data, ready])
+  })
+  useEffect(() => {
+    try { sessionStorage.setItem('laixe_recent_batches', JSON.stringify(recentBatches)) } catch { /* bỏ qua */ }
+  }, [recentBatches])
+  const skipFirstSave = useRef(true)
+
+  // Tự động lưu khi data thay đổi (bỏ qua lần mount đầu)
+  useEffect(() => {
+    if (skipFirstSave.current) {
+      skipFirstSave.current = false
+      return
+    }
+    saveData(data)
+  }, [data])
 
   // ===== Helpers tính toán =====
   const totalPaid = useCallback((studentId) => {
@@ -78,14 +70,17 @@ export function DataProvider({ children }) {
       id: newId(),
       fullName: '',
       phone: '',
-      licenseClass: 'B2',
+      courseType: 'B_MT',
       startDate: '',
+      courseStartDate: '',
       totalFee: 0,
       status: 'active',
       note: '',
+      weeklySlots: [],
       createdAt: new Date().toISOString(),
       ...student,
     }
+    if (!newStudent.courseStartDate) newStudent.courseStartDate = newStudent.startDate || ''
     setData(d => ({ ...d, students: [...d.students, newStudent] }))
     return newStudent
   }, [])
@@ -122,10 +117,40 @@ export function DataProvider({ children }) {
       mistakes: [],
       rating: 0,
       note: '',
+      slotId: null,
+      plannedDate: null,
+      batchId: null,
       ...lesson,
     }
     setData(d => ({ ...d, lessons: [...d.lessons, newLesson] }))
     return newLesson
+  }, [data.settings])
+
+  // Thêm nhiều buổi trong 1 lần (sinh lịch tự động). Gán id thật cho từng buổi.
+  const addLessons = useCallback((list) => {
+    const created = (Array.isArray(list) ? list : []).map(l => ({
+      id: newId(),
+      studentId: '',
+      date: '',
+      startTime: '',
+      durationMin: data.settings.defaultDurationMin || 60,
+      location: data.settings.defaultLocation || '',
+      type: 'sahinh',
+      status: 'planned',
+      km: 0,
+      actualMin: 0,
+      mistakes: [],
+      rating: 0,
+      note: '',
+      slotId: null,
+      plannedDate: null,
+      batchId: null,
+      ...l,
+    }))
+    if (created.length > 0) {
+      setData(d => ({ ...d, lessons: [...d.lessons, ...created] }))
+    }
+    return created
   }, [data.settings])
 
   const updateLesson = useCallback((id, updates) => {
@@ -141,6 +166,19 @@ export function DataProvider({ children }) {
       lessons: d.lessons.filter(l => l.id !== id)
     }))
   }, [])
+
+  // Hoàn tác 1 lô sinh lịch: chỉ xóa buổi còn 'planned', giữ buổi đã ghi nhận
+  const deleteLessonsByBatch = useCallback((batchId) => {
+    if (!batchId) return { deleted: 0, kept: 0 }
+    const inBatch = data.lessons.filter(l => l.batchId === batchId)
+    const deleted = inBatch.filter(l => l.status === 'planned').length
+    const kept = inBatch.length - deleted
+    setData(d => ({
+      ...d,
+      lessons: d.lessons.filter(l => l.batchId !== batchId || l.status !== 'planned')
+    }))
+    return { deleted, kept }
+  }, [data.lessons])
 
   // ===== CRUD Payments =====
   const addPayment = useCallback((payment) => {
@@ -164,6 +202,14 @@ export function DataProvider({ children }) {
     }))
   }, [])
 
+  // ===== Lô sinh lịch gần đây (giữ qua các lần chuyển trang) =====
+  const pushBatch = useCallback((batch) => {
+    setRecentBatches(list => [batch, ...list].slice(0, 3))
+  }, [])
+  const removeBatch = useCallback((batchId) => {
+    setRecentBatches(list => list.filter(b => b.batchId !== batchId))
+  }, [])
+
   // ===== Settings =====
   const updateSettings = useCallback((settings) => {
     setData(d => ({ ...d, settings: { ...d.settings, ...settings } }))
@@ -183,14 +229,18 @@ export function DataProvider({ children }) {
     lessons: data.lessons,
     payments: data.payments,
     settings: data.settings,
-    ready,
+    recentBatches,
+    pushBatch,
+    removeBatch,
     // CRUD
     addStudent,
     updateStudent,
     deleteStudent,
     addLesson,
+    addLessons,
     updateLesson,
     deleteLesson,
+    deleteLessonsByBatch,
     addPayment,
     deletePayment,
     updateSettings,
@@ -202,6 +252,8 @@ export function DataProvider({ children }) {
     doneLessons,
     studentStats,
     findConflict: checkConflict,
+    checkLessonSlot: (candidate, excludeLessonId) =>
+      checkLessonSlot(data.lessons, data.students, candidate, excludeLessonId),
   }
 
   return (
@@ -209,12 +261,4 @@ export function DataProvider({ children }) {
       {children}
     </DataContext.Provider>
   )
-}
-
-export function useData() {
-  const ctx = useContext(DataContext)
-  if (!ctx) {
-    throw new Error('useData phải dùng trong DataProvider')
-  }
-  return ctx
 }

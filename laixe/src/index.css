@@ -46,7 +46,12 @@
 }
 
 @layer utilities {
+  /* Đệm cuối vùng nội dung: đủ cao để nội dung không bị bottom nav (61px) che,
+     cộng thêm vùng an toàn tai thỏ. Tách riêng khỏi .safe-bottom để tránh ghi đè. */
+  .app-content {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
   .safe-bottom {
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }

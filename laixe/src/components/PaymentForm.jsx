@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useData } from '../store/DataContext.jsx'
+import { useData } from '../store/useData.js'
 import { todayStr } from '../lib/date.js'
 import { formatVND, parseMoney } from '../lib/money.js'
 import Modal from './Modal.jsx'
@@ -25,13 +25,14 @@ export default function PaymentForm({ open, onClose, studentId = null, onSaved }
   const selectedStudent = students.find(s => s.id === form.studentId)
   const currentDebt = form.studentId ? debt(form.studentId) : 0
   const amountNum = parseMoney(form.amount)
-  // Cảnh báo đóng dư khi số tiền > nợ
-  const overDebt = amountNum > currentDebt && currentDebt > 0
+  // Cảnh báo đóng dư khi số tiền > nợ (kể cả học viên đã đóng dư từ trước)
+  const overDebt = !!selectedStudent && amountNum > currentDebt
 
   function handleSubmit(ev) {
     ev.preventDefault()
     if (!form.studentId) { setError('Vui lòng chọn học viên'); return }
     if (amountNum <= 0) { setError('Số tiền phải lớn hơn 0'); return }
+    if (!form.date) { setError('Vui lòng chọn ngày thu'); return }
     addPayment({
       studentId: form.studentId,
       amount: amountNum,
