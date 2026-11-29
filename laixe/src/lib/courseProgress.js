@@ -2,6 +2,7 @@
 
 import { COURSE_RULES } from './constants.js'
 import { addDays, todayStr } from './date.js'
+import { lessonCountedMinutes } from './lessonTime.js'
 
 const KEYS = ['san', 'duong', 'cabin']
 
@@ -38,7 +39,7 @@ export function computeProgress({ lessons, student }) {
     if (l.studentId !== student.id || l.status !== 'done') continue
     const key = l.type === 'sahinh' ? 'san' : l.type === 'duongtruong' ? 'duong' : l.type === 'cabin' ? 'cabin' : null
     if (!key) continue
-    actual[key].minutes += Number(l.actualMin) || Number(l.durationMin) || 0
+    actual[key].minutes += lessonCountedMinutes(l)
     actual[key].km += Number(l.km) || 0
     if (key !== 'cabin' && (Number(l.km) || 0) === 0) zeroKmCount++
   }

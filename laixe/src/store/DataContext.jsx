@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { loadData, saveData } from '../lib/storage.js'
 import { newId } from '../lib/id.js'
 import { findConflict, checkLessonSlot } from '../lib/schedule.js'
+import { sumCountedMinutes } from '../lib/lessonTime.js'
 import { DataContext } from './context.js'
 
 export function DataProvider({ children }) {
@@ -47,7 +48,7 @@ export function DataProvider({ children }) {
   const studentStats = useCallback((studentId) => {
     const lessons = doneLessons(studentId)
     const totalKm = lessons.reduce((sum, l) => sum + Number(l.km || 0), 0)
-    const totalMin = lessons.reduce((sum, l) => sum + Number(l.actualMin || 0), 0)
+    const totalMin = sumCountedMinutes(lessons)
     const totalHours = Math.round((totalMin / 60) * 10) / 10 // 1 chữ số thập phân
     const avgRating = lessons.length > 0
       ? lessons.reduce((sum, l) => sum + Number(l.rating || 0), 0) / lessons.length

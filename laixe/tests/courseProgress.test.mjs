@@ -54,6 +54,11 @@ test('fallback actualMin = durationMin khi thieu', () => {
   assert.equal(p.rows.find(r => r.key === 'cabin').minutes, 120)
 })
 
+test('san fallback actualMin = durationMin khi thieu (khop lessonTime)', () => {
+  const p = computeProgress({ student, lessons: [lesson({ type: 'sahinh', actualMin: 0, durationMin: 60, km: 0 })] })
+  assert.equal(p.rows.find(r => r.key === 'san').minutes, 60)
+})
+
 test('han khóa tinh ca ngay dau (90 ngay tu 01/11 -> 29/01)', () => {
   assert.equal(courseDeadline('2026-11-01', 'B_MT'), '2027-01-29')
   const r = daysUntilDeadline('2027-01-29', '2027-01-29')
